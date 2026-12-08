@@ -655,7 +655,7 @@ $queryBuilder
 
 These shortcut methods do not affect the `QueryBuilder` instance, so it remains reusable for further operations.
 
-### Atomic increment / decrement
+### <span id="atomic-increment--decrement">Atomic increment / decrement</span>
 
 > 🆕 **Info**: *Since version 1.6*
 

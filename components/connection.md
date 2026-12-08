@@ -195,7 +195,7 @@ This also applies to a transaction opened with `beginTransaction()` or directly 
 > ⚠️ **Warning**: DDL statements (`CREATE`, `ALTER`, `DROP`, ...) trigger an implicit `COMMIT` on MySQL/MariaDB, which
 > also discards savepoints. Work done before the DDL statement is committed and cannot be rolled back.
 
-#### Retrying on concurrency failures
+#### <span id="retrying-on-concurrency-failures">Retrying on concurrency failures</span>
 
 The `attempts` parameter retries the whole transaction when it fails with a transient concurrency error: deadlock,
 lock wait timeout, serialization failure or busy/locked SQLite database. Other exceptions are rethrown immediately,
@@ -236,7 +236,7 @@ try {
 | SQLite          | `SQLITE_BUSY` (`5`), `SQLITE_LOCKED` (`6`), including extended codes |
 | Others          | SQLSTATE `40001`                                                     |
 
-### After-commit callbacks
+### <span id="after-commit-callbacks">After-commit callbacks</span>
 
 > 🆕 **Info**: *Since version 1.6*
 
