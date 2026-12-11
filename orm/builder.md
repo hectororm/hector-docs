@@ -162,6 +162,44 @@ foreach (MyEntity::query()->yield() as $entity) {
 
 ---
 
+## Locking entities
+
+> 🆕 **Info**: *Since version 1.7*
+
+Use `forUpdate()` to load entities with their rows locked (`FOR UPDATE`) until the end of the transaction. The
+entities are loaded and locked by a single query, so they reflect the locked rows:
+
+```php
+Orm::get()->transaction(function (): void {
+    $account = Account::query()->forUpdate()->findOrFail(1);
+
+    $account->balance -= 100;
+    $account->save();
+});
+```
+
+The lock applies to `get()`, `getOrFail()`, `getOrNew()`, `find()`, `findAll()`, `findOrFail()`, `findOrNew()`,
+`all()`, `yield()` and `chunk()`.
+
+With `skipLocked: true`, rows locked by another transaction are skipped instead of waited for (on databases supporting
+`SKIP LOCKED`), which suits queue consumers:
+
+```php
+$jobs = Job::query()
+    ->where('status', 'pending')
+    ->limit(10)
+    ->forUpdate(skipLocked: true)
+    ->all();
+```
+
+> ⚠️ **Warning**: Only the entities of the builder are locked. Relations loaded with `with()` or lazily run their
+> own queries, without lock. `count()`, `exists()` and [pagination](#pagination) queries are never locked either.
+
+See [Locking rows](../components/query.md#locking-rows) for the driver support, the SQLite behavior and how locks are
+released.
+
+---
+
 ## Counting
 
 ```php
@@ -488,6 +526,9 @@ directly for low-level control.
 This includes [atomic increment / decrement](../components/query.md#atomic-increment--decrement) updates
 (`update(['stock' => new Decrement(1)])`). They run as a single query: loaded entities are not refreshed and no entity
 lifecycle event is triggered.
+
+Row locking with [`forUpdate()`](#locking-entities) also comes from the `QueryBuilder`, and applies to the entity
+methods.
 
 If you need full SQL flexibility or want to decouple from ORM, refer to the
 standalone [QueryBuilder documentation](../components/query.md).

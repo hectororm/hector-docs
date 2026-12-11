@@ -574,6 +574,8 @@ $queryBuilder->fetchColumn();   // Generator - specific column
 > 💡 **Tip**: `fetchAll()` and `fetchColumn()` return a `Generator`. Refer to PHP
 > documentation: [https://www.php.net/manual/en/class.generator.php](https://www.php.net/manual/en/class.generator.php)
 
+To lock the fetched rows until the end of the transaction, see [Locking rows](#locking-rows).
+
 ## Counting results
 
 Quickly count the results of a query:
@@ -719,45 +721,49 @@ throws an `InvalidArgumentException`.
 
 ## Locking rows
 
-Use the `$lock` parameter on fetch methods to acquire a `FOR UPDATE` lock on selected rows. This is useful for
-preventing concurrent modifications in transactional contexts.
+> 🆕 **Info**: *Since version 1.7*
+
+Use `forUpdate()` to lock the selected rows with a `FOR UPDATE` clause. The rows stay locked until the end of the
+transaction, so concurrent transactions cannot modify them in the meantime: this is the building block of
+read-modify-write operations.
 
 ```php
-$connection->beginTransaction();
+$connection->transaction(function (Connection $connection): void {
+    // Lock the row, waiting for concurrent transactions to release it
+    $account = (new QueryBuilder($connection))
+        ->from('accounts')
+        ->where('id', 1)
+        ->forUpdate()
+        ->fetchOne();
 
-// Lock the row for update, waiting for concurrent transactions to release it
-$user = $queryBuilder
-    ->from('users')
-    ->where('id', 1)
-    ->fetchOne(lock: true, skipLocked: false);
-
-// Modify and save
-$queryBuilder->from('users')->where('id', 1)->update(['balance' => $user['balance'] - 100]);
-
-$connection->commit();
+    // Modify and save
+    (new QueryBuilder($connection))
+        ->from('accounts')
+        ->where('id', 1)
+        ->update(['balance' => $account['balance'] - 100]);
+});
 ```
 
-Available on:
+The lock is part of the builder state, like conditions or limits. It applies to `fetchOne()`, `fetchAll()` and
+`fetchColumn()`.
 
-* `fetchOne(bool $lock = false, ?bool $skipLocked = null)`
-* `fetchAll(bool $lock = false, ?bool $skipLocked = null)`
-* `fetchColumn(int $column = 0, bool $lock = false, ?bool $skipLocked = null)`
-
-> ⚠️ **Warning**: Locking requires an active transaction. The lock is released when the transaction is committed or
-> rolled back.
+> ⚠️ **Warning**: Locking requires an active transaction. Outside a transaction, each query is committed on its own
+> and the lock is released as soon as the query ends.
 
 > 💡 **Tip**: For a simple arithmetic change such as the one above, an
 > [atomic increment / decrement](#atomic-increment--decrement) does the same in a single statement, without locking.
 
 ### Skip locked rows
 
+By default, `forUpdate()` emits a blocking `FOR UPDATE`: if another transaction holds a lock on a selected row, the
+query waits for it to be released (or fails with a lock wait timeout).
+
 With `skipLocked: true`, on databases that support it (MySQL 8.0+, MariaDB 10.6+, PostgreSQL 9.5+), `SKIP LOCKED` is
-added to the `FOR UPDATE` clause. Rows already locked by another transaction are then **excluded from the result** instead of being
+added to the clause. Rows already locked by another transaction are then **excluded from the result** instead of being
 waited for: `fetchOne()` returns `null` for an existing row locked elsewhere.
 
 This is what you want for queue consumers (each worker picks rows that nobody else is processing), but **not** for
-read-modify-write operations (balances, counters, sessions…), where a locked row would wrongly look missing. Pass
-`skipLocked: false` to get a plain, blocking `FOR UPDATE`:
+read-modify-write operations (balances, counters, sessions…), where a locked row would wrongly look missing.
 
 ```php
 // Queue consumer: grab pending jobs not already taken by another worker
@@ -765,27 +771,55 @@ $jobs = $queryBuilder
     ->from('jobs')
     ->where('status', 'pending')
     ->limit(10)
-    ->fetchAll(lock: true, skipLocked: true);
-
-// Read-modify-write: wait for the row to be released
-$account = $queryBuilder
-    ->from('accounts')
-    ->where('id', 1)
-    ->fetchOne(lock: true, skipLocked: false);
+    ->forUpdate(skipLocked: true)
+    ->fetchAll();
 ```
 
-On drivers without `SKIP LOCKED` support (e.g. MySQL < 8.0), a plain `FOR UPDATE` is always emitted.
+On drivers without `SKIP LOCKED` support (e.g. MySQL < 8.0, MariaDB < 10.6), a plain, blocking `FOR UPDATE` is emitted.
 
-> 🆕 **Info**: *Since version 1.6*
->
-> The `skipLocked` parameter was added. Always pass it explicitly when locking: omitting it is **deprecated**
-> (`E_USER_DEPRECATED`) and behaves as `skipLocked: true` to preserve the previous behavior. In version 2.0, it will
-> default to `false` (blocking `FOR UPDATE`).
+### Where the lock applies
 
-> 🆕 **Info**: *Since version 1.4*
+The lock only applies to the rows fetched by `fetchOne()`, `fetchAll()` and `fetchColumn()`. It is never added to:
+
+* `count()` and `exists()`;
+* `getStatement()`, so a locked builder used as a subquery or in a union is not locked;
+* [pagination](#integrated-pagination) queries (`paginate()`, `chunkPaginate()`): the builder itself keeps its lock.
+
+SQLite has no row-level locking: no clause is emitted, and no error is raised. The whole database is locked by write
+transactions instead.
+
+Call `resetLock()` to remove the lock from the next queries of a builder:
+
+```php
+$queryBuilder->forUpdate();
+$queryBuilder->resetLock(); // Next queries are not locked
+```
+
+### Releasing locks
+
+A row lock cannot be released on its own: it is held until the end of the transaction, on commit or rollback. Keep
+locking transactions short, and avoid slow work (HTTP calls, heavy processing…) between the locking query and the end
+of the transaction.
+
+> ⚠️ **Warning**: `resetLock()` does not release anything. It only removes the clause from the next queries of the
+> builder: rows already locked stay locked until the end of the transaction.
+
+With [nested transactions](connection.md#nested-transactions), which use savepoints:
+
+* rolling back a nested transaction releases the locks acquired since its savepoint;
+* committing a nested transaction does not: its locks are held until the outermost transaction ends.
+
+> **Deprecated:** *Since version 1.7*, the `$lock` and `$skipLocked` parameters of `fetchOne()`, `fetchAll()` and
+> `fetchColumn()` are deprecated and will be removed in 2.0. Locking with `lock: true` triggers an `E_USER_DEPRECATED`
+> and keeps its previous behavior (an omitted `skipLocked` still means `SKIP LOCKED`). Use `forUpdate()` instead:
 >
-> On drivers that support row locking but not `SKIP LOCKED` (e.g. MySQL < 8.0), a plain `FOR UPDATE` clause is
-> now emitted. Previously no lock was applied at all on those drivers.
+> | Before                                       | After                                           |
+> |----------------------------------------------|-------------------------------------------------|
+> | `fetchOne(lock: true)`                       | `forUpdate(skipLocked: true)->fetchOne()`       |
+> | `fetchOne(lock: true, skipLocked: true)`     | `forUpdate(skipLocked: true)->fetchOne()`       |
+> | `fetchOne(lock: true, skipLocked: false)`    | `forUpdate()->fetchOne()`                       |
+>
+> While both exist, `lock: true` takes precedence over `forUpdate()`.
 
 ---
 
