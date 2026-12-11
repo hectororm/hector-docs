@@ -777,6 +777,45 @@ $jobs = $queryBuilder
 
 On drivers without `SKIP LOCKED` support (e.g. MySQL < 8.0, MariaDB < 10.6), a plain, blocking `FOR UPDATE` is emitted.
 
+### Shared locks
+
+Use `forShare()` to lock the selected rows in share mode. Other transactions can still read the rows and take shared
+locks on them, but cannot modify, delete or lock them for update until the end of the transaction. This suits checks
+that must stay true while the transaction runs, without blocking other readers:
+
+```php
+$connection->transaction(function (Connection $connection): void {
+    // The customer cannot be deleted or modified until the order is committed
+    $customer = (new QueryBuilder($connection))
+        ->from('customers')
+        ->where('id', 1)
+        ->forShare()
+        ->fetchOne();
+
+    if (null === $customer || 'active' !== $customer['status']) {
+        throw new RuntimeException('Customer not available');
+    }
+
+    (new QueryBuilder($connection))->from('orders')->insert(['customer_id' => 1]);
+});
+```
+
+The emitted clause depends on the database:
+
+| Database               | `forShare()`         | `forShare(skipLocked: true)`     |
+|------------------------|----------------------|----------------------------------|
+| MySQL 8.0+             | `FOR SHARE`          | `FOR SHARE SKIP LOCKED`          |
+| MySQL < 8.0            | `LOCK IN SHARE MODE` | `LOCK IN SHARE MODE`             |
+| MariaDB < 10.6         | `LOCK IN SHARE MODE` | `LOCK IN SHARE MODE`             |
+| MariaDB 10.6+          | `LOCK IN SHARE MODE` | `LOCK IN SHARE MODE SKIP LOCKED` |
+| PostgreSQL 9.5+        | `FOR SHARE`          | `FOR SHARE SKIP LOCKED`          |
+| SQLite                 | *(none)*             | *(none)*                         |
+
+`skipLocked` behaves as with `forUpdate()`: rows locked for update by another transaction are skipped instead of waited
+for, when the database supports it.
+
+`forUpdate()` and `forShare()` replace each other: the last call wins.
+
 ### Where the lock applies
 
 The lock only applies to the rows fetched by `fetchOne()`, `fetchAll()` and `fetchColumn()`. It is never added to:

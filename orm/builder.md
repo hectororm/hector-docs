@@ -192,6 +192,13 @@ $jobs = Job::query()
     ->all();
 ```
 
+Use `forShare()` instead for a shared lock: other transactions can still read the entities, but cannot modify or
+delete them until the end of the transaction.
+
+```php
+$customer = Customer::query()->forShare()->findOrFail(1);
+```
+
 > ⚠️ **Warning**: Only the entities of the builder are locked. Relations loaded with `with()` or lazily run their
 > own queries, without lock. `count()`, `exists()` and [pagination](#pagination) queries are never locked either.
 
@@ -527,8 +534,8 @@ This includes [atomic increment / decrement](../components/query.md#atomic-incre
 (`update(['stock' => new Decrement(1)])`). They run as a single query: loaded entities are not refreshed and no entity
 lifecycle event is triggered.
 
-Row locking with [`forUpdate()`](#locking-entities) also comes from the `QueryBuilder`, and applies to the entity
-methods.
+Row locking with [`forUpdate()` and `forShare()`](#locking-entities) also comes from the `QueryBuilder`, and
+applies to the entity methods.
 
 If you need full SQL flexibility or want to decouple from ORM, refer to the
 standalone [QueryBuilder documentation](../components/query.md).
