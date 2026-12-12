@@ -989,7 +989,7 @@ With [nested transactions](connection.md#nested-transactions), which use savepoi
 > | `fetchOne(lock: true, skipLocked: true)`     | `forUpdate(skipLocked: true)->fetchOne()`       |
 > | `fetchOne(lock: true, skipLocked: false)`    | `forUpdate()->fetchOne()`                       |
 >
-> While both exist, `lock: true` takes precedence over `forUpdate()`.
+> While both APIs exist, `lock: true` takes precedence over `forUpdate()` and `forShare()`.
 
 ---
 
