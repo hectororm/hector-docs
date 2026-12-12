@@ -476,8 +476,9 @@ The discriminator applies to the pivot table:
   apply it too.
 - **Writing**: attaching an entity inserts the pivot row with the discriminator. Detaching an entity, or updating
   [additional pivot data](#pivot-data-many-to-many), only affects the pivot row of that type.
-- **Additional pivot data** cannot override the discriminator: an entry named after a discriminator column is ignored
-  on save, so an entity loaded through `$video->tags` can be attached to an article without carrying its type over.
+- **Additional pivot data** cannot override either foreign key or the discriminator. On save, only exact names of
+  other pivot columns are accepted. Unknown names and numeric assignment tuples are ignored. A tag loaded through
+  `$video->tags` can therefore be attached to an article without carrying the video's type over.
 
 ```php
 $article->tags[] = $tag;
