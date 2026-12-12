@@ -279,6 +279,22 @@ Write the source columns when inserting or updating data; let the database compu
 | Add a STORED column | Native | Table rebuild, requiring the existing `Schema` |
 | Modify a generated definition | Subject to engine restrictions | Table rebuild, requiring the existing `Schema` |
 
+Since **1.7**, `AutoCompiler` checks [generated column capabilities](connection.md#generated-column-capabilities)
+on MySQL, MariaDB and SQLite. An unsupported definition raises `PlanException`, including when the compiler
+recreates a column from schema metadata.
+
+For offline compilation, pass the target server's capabilities to enable the same checks:
+
+```php
+use Hector\Connection\Driver\DriverInfo;
+use Hector\Schema\Plan\Compiler\MySQLCompiler;
+
+$compiler = new MySQLCompiler((new DriverInfo('mysql', '5.7.6'))->getCapabilities());
+```
+
+Omitting capabilities skips the server version check for generated columns. Explicitly passing capabilities
+for an unknown engine or version rejects the definition.
+
 MySQL and SQLite honour the requested nullability of generated columns. MariaDB's generated-column syntax does
 not accept `NULL` / `NOT NULL`, so those clauses are omitted there. Use `AutoCompiler` or provide the appropriate
 driver capabilities when compiling for MariaDB. Indexes on generated columns are subject
