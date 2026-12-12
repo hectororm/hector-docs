@@ -642,6 +642,8 @@ timestamps, quantities, or status flags). Use `getPivot()` to retrieve this data
     target: Role::class,
     name: 'roles',
     pivotTable: 'user_role',
+    columnsFrom: ['id' => 'user_id'],
+    columnsTo: ['role_id' => 'id'],
 )]
 class User extends MagicEntity {}
 ```
@@ -686,15 +688,20 @@ foreach ($user->roles as $role) {
 
 ### Modifying pivot data
 
+Since **1.7**, the linked entities always supply `user_id` and `role_id` on insert and update. Pass only
+additional columns to `setData()`, using their exact names in the pivot schema. On save, Hector ignores key
+columns, unknown names and numeric assignment tuples. If no additional columns remain, an existing link is
+left untouched.
+
 ```php
 $role = $user->roles[0];
 $pivot = $role->getPivot();
 
-// Replace all pivot data
+// Replace the additional data
 $pivot->setData(['assigned_at' => date('Y-m-d H:i:s')]);
 
 // Merge with existing data
-$pivot->setData(['notes' => 'Promoted'], replace: false);
+$pivot->setData(['assigned_by' => 42], replace: false);
 
 $user->save(cascade: true);
 ```
