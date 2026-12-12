@@ -77,19 +77,17 @@ Converts formatted date/time strings to `DateTimeInterface` instances and back.
 |----------|----------------------------------------|----------|-------------------|
 | format   | Format of datetime string              | No       | `'Y-m-d H:i:s'`   |
 | class    | `DateTimeInterface`-implementing class | No       | `DateTime::class` |
-| timezone | `DateTimeZone` applied to every path   | No       | `null`            |
+| timezone | `DateTimeZone` of returned objects and default for storage | No | `null` |
 
 > 🆕 **Info**: *Since version 1.4*
 >
-> The `timezone` argument lets you pin the timezone used for every conversion path. When it is `null`,
-> the ambient PHP default timezone (`date_default_timezone_get()`) is used. As a result, the
-> numeric/timestamp path now agrees with the string path instead of rendering UTC wall-clock time for a
-> `@timestamp` value.
+> The `timezone` argument defaults to the PHP timezone (`date_default_timezone_get()`). When writing a Unix
+> timestamp, the type formats it in the storage timezone, just as it does for a date object.
 
 > 🆕 **Info**: *Since version 1.5*
 >
 > When writing to the database (`toSchema()`), date objects and strings carrying an explicit timezone or offset are
-> converted to the configured timezone (or the ambient PHP default), like numeric timestamps. Strings without a
+> converted to the storage timezone, like numeric timestamps. Strings without a
 > timezone are interpreted in that timezone. Fractional seconds are kept according to `format`, and the caller's date
 > object is not modified.
 >
@@ -103,10 +101,29 @@ Converts formatted date/time strings to `DateTimeInterface` instances and back.
 > // '2025-07-04 09:00:00'
 > ```
 
-> 💡 **Tip**: Since version 1.7, the connection has its own `timezone` and `dateTimeFormat`, used for the dates bound
-> to raw statements and query builders. They are independent of `DateTimeType`: configure the same timezone on both,
-> so that queries compare dates in the timezone the entities are stored in. See
-> [Date/time parameters](connection.md#datetime-parameters).
+#### Storage and object timezones
+
+Since **1.7**, the ORM uses the [connection timezone](connection.md#datetime-parameters) to write and read
+date/time values stored without an offset. Each entity follows its own connection, even with a shared `TypeSet`.
+If the connection has no timezone, `DateTimeType` uses its own timezone for storage as well as for returned objects.
+
+| Connection `timezone` | Type `timezone` | Stored in | Objects returned in |
+|-----------------------|-----------------|-----------|---------------------|
+| `null` | `null` | PHP default | PHP default |
+| `null` | `Europe/Paris` | `Europe/Paris` | `Europe/Paris` |
+| `UTC` | `null` | `UTC` | PHP default |
+| `UTC` | `Europe/Paris` | `UTC` | `Europe/Paris` |
+
+For example, with the last configuration, `13:00` in Paris on January 15 is stored as `12:00` UTC and read
+back as `13:00` in Paris. The ORM skips this conversion for SQL `DATE` columns: a calendar date must not move
+to the previous or next day.
+
+Types implementing `StorageTimezoneAwareInterface` receive the storage timezone through `withStorageTimezone()`,
+which returns a new type and leaves the original unchanged.
+
+> **Compatibility:** When reading a stored date into an `int` property, `fromSchema()` now interprets it in
+> the storage timezone before returning a Unix timestamp. Previously it used PHP's default timezone even when
+> the type specified a different one. This fix also applies to standalone `DateTimeType` instances.
 
 #### Conversion
 

@@ -41,7 +41,8 @@ When initializing the ORM via `OrmFactory::orm()`, you can pass the following op
 > 🆕 **Info**: *Since version 1.7* — `datetime_format` and `timezone` are forwarded to the created `Connection` to
 > convert the [date/time values bound to queries](../components/connection.md#datetime-parameters).
 > A non-null `timezone` also sets the [session timezone](../components/connection.md#session-timezone)
-> on supported drivers. An invalid timezone name throws an `OrmException`.
+> on supported drivers and the [entity storage timezone](../components/data-types.md#storage-and-object-timezones).
+> An invalid timezone name throws an `OrmException`.
 
 **Example with all options:**
 

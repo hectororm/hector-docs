@@ -179,9 +179,9 @@ and are preserved when the connection is serialized.
 The same conversion applies to every value bound through the connection, including the values given to the
 [Query builder](query.md) and to the conditions of the [ORM builder](../orm/builder.md). Strings are bound as is.
 
-> 💡 **Tip**: Use the same timezone as the [`DateTimeType`](data-types.md#datetimetype) of your entities, which also
-> falls back to the PHP default timezone. Raw statements, the query builder and the entity mapping then read and write
-> dates in the same timezone.
+When `timezone` is set, the ORM also uses it to store and read date/time values on this connection, except for
+`DATE` columns. The timezone of [`DateTimeType`](data-types.md#storage-and-object-timezones) can differ: it
+determines the timezone of the objects returned to your application.
 
 > ⚠️ **Warning**: Date objects implementing `Stringable` (e.g. Carbon, Chronos) were bound through `__toString()`
 > before 1.7, in their own timezone. They are now converted like any other `DateTimeInterface`: the bound value changes
