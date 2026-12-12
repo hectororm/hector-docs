@@ -206,6 +206,14 @@ replace the client expectation automatically when retrying: it would silently di
 Optimistic conflicts are **not** transient failures: `Orm::transaction()` and `Connection::transaction()` never retry
 them, whatever the number of `attempts`. Retrying would hit the same conflict.
 
+If the connection uses a **read replica**, save the entity inside a transaction. This keeps the write and the
+automatic refresh on the same connection. Outside a transaction, a lagging replica can return the previous version
+and values even though the write succeeded.
+
+```php
+$orm->transaction(fn() => $article->save());
+```
+
 With a [relationship lifecycle](relationship-lifecycle.md) operation, such as `save(cascade: true)` on an entity with
 lifecycle policies, a conflict on any entity of the graph rolls back the whole operation and restores the in-memory
 state, including the versions of entities already written. The operation can be retried without false conflicts.
