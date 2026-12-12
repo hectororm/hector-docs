@@ -485,12 +485,12 @@ User::query()
 All filtering, ordering, joining, and limiting operations are passed to the underlying `QueryBuilder`, which can be used
 directly for low-level control.
 
-This includes [atomic increment / decrement](../components/query.md#atomic-increment--decrement) updates
+Since **1.7**, [`upsert()`](../components/query.md#upsert) writes rows without ORM type conversion, entity
+hydration or lifecycle events.
+
+The builder also supports [atomic increment / decrement](../components/query.md#atomic-increment--decrement) updates
 (`update(['stock' => new Decrement(1)])`). They run as a single query: loaded entities are not refreshed and no entity
 lifecycle event is triggered.
-
-Since **1.7**, the same applies to [`upsert()`](../components/query.md#upsert): rows are plain column values sent as
-given, without ORM type conversion, and no entity is hydrated.
 
 If you need full SQL flexibility or want to decouple from ORM, refer to the
 standalone [QueryBuilder documentation](../components/query.md).

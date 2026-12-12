@@ -689,7 +689,8 @@ With an empty `$update` list (or when the rows only hold the `$uniqueBy` columns
 existing rows are left untouched.
 
 All values are bound as parameters, and column names are quoted with the driver's identifier quote. A
-`StatementInterface` value (e.g. `new Raw('CURRENT_TIMESTAMP')`) is rendered as is.
+`StatementInterface` value (e.g. `new Raw('CURRENT_TIMESTAMP')`) is rendered as is. For placeholders in a `Raw`
+value, supply the parameters with `bind()` before calling `upsert()`.
 
 The generated SQL depends on the driver and its version:
 
@@ -772,7 +773,7 @@ $sql = $upsert->getStatement($binds, $connection->getDriverInfo());
 
 Without `DriverInfo`, the statement uses the MySQL `VALUES()` form.
 
-### Atomic increment / decrement
+### <span id="atomic-increment--decrement">Atomic increment / decrement</span>
 
 > 🆕 **Info**: *Since version 1.6*
 

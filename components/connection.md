@@ -195,7 +195,7 @@ This also applies to a transaction opened with `beginTransaction()` or directly 
 > ⚠️ **Warning**: DDL statements (`CREATE`, `ALTER`, `DROP`, ...) trigger an implicit `COMMIT` on MySQL/MariaDB, which
 > also discards savepoints. Work done before the DDL statement is committed and cannot be rolled back.
 
-#### Retrying on concurrency failures
+#### <span id="retrying-on-concurrency-failures">Retrying on concurrency failures</span>
 
 The `attempts` parameter retries the whole transaction when it fails with a transient concurrency error: deadlock,
 lock wait timeout, serialization failure or busy/locked SQLite database. Other exceptions are rethrown immediately,
@@ -236,7 +236,7 @@ try {
 | SQLite          | `SQLITE_BUSY` (`5`), `SQLITE_LOCKED` (`6`), including extended codes |
 | Others          | SQLSTATE `40001`                                                     |
 
-### After-commit callbacks
+### <span id="after-commit-callbacks">After-commit callbacks</span>
 
 > 🆕 **Info**: *Since version 1.6*
 
@@ -481,6 +481,12 @@ $capabilities->hasJson();        // true
 | `hasUpsert(): bool` | Whether a native, atomic upsert is supported (since 1.7) |
 | `hasInsertRowAlias(): bool` | Whether `INSERT ... VALUES (...) AS alias` is supported (since 1.7) |
 
+Since **1.7**, `hasUpsert()` returns `true` on MySQL, MariaDB, SQLite **3.24.0+** and PostgreSQL **9.5+**, and
+`hasInsertRowAlias()` returns `true` on MySQL **8.0.19+** only, where the row alias replaces the deprecated `VALUES()`
+function of `ON DUPLICATE KEY UPDATE`. Vitess and unknown engines return `false` for both.
+Third-party `DriverCapabilities` implementations must implement both [upsert](query.md#upsert) methods.
+The interface describes the engines supported by Hector and can gain methods in minor releases.
+
 **Interface change:** third-party `DriverCapabilities` implementations must implement both CHECK methods.
 Return `false` when support cannot be established.
 
@@ -489,14 +495,6 @@ support and `false` for `DROP CHECK`: MariaDB/PostgreSQL use `DROP CONSTRAINT`, 
 Older MySQL/MariaDB versions, Vitess and unknown engines return `false` for both.
 These capabilities describe engine support, not session overrides. PostgreSQL has native support but no Hector
 schema-plan compiler. See [CHECK compilation](plan.md#check-constraints) for online/offline usage.
-
-Since **1.7**, `hasUpsert()` returns `true` on MySQL, MariaDB, SQLite **3.24.0+** and PostgreSQL **9.5+**, and
-`hasInsertRowAlias()` returns `true` on MySQL **8.0.19+** only, where the row alias replaces the deprecated `VALUES()`
-function of `ON DUPLICATE KEY UPDATE`. Vitess and unknown engines return `false` for both. They drive the
-[upsert](query.md#upsert) of the Query Builder.
-
-**Interface change:** third-party `DriverCapabilities` implementations must implement both methods. The interface
-describes the engines supported by Hector and can gain methods in minor releases.
 
 Since **1.5**, the concrete `Hector\Connection\Driver\SQLiteCapabilities` class also exposes
 `hasGeneratedColumns(): bool`, which returns `true` for SQLite **3.31.0 or newer**. This method is specific to SQLite
