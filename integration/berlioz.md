@@ -77,7 +77,7 @@ Once installed, the package automatically:
 - **Uses the framework cache** for schema metadata (no manual cache setup needed)
 - **Converts `NotFoundException`** from entity lookups into HTTP 404 errors
 - **Adds a debug page** in the Berlioz debug console (visible in development)
-- **Registers CLI commands** (see [below](#-cli-commands))
+- **Registers CLI commands** (see [below](#cli-commands))
 
 ---
 

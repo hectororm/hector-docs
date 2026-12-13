@@ -28,7 +28,7 @@ use Hector\Orm\Attributes as Orm;
 class User extends Entity {}
 ```
 
-See [Entities — How entities map to tables](orm/entity.md#%EF%B8%8F-how-entities-map-to-tables) for details.
+See [Entities — How entities map to tables](orm/entity.md#how-entities-map-to-tables) for details.
 
 </details>
 
@@ -103,7 +103,7 @@ foreach ($logger->getLogs() as $log) {
 }
 ```
 
-See [Connection — Query logging](components/connection.md#-query-logging).
+See [Connection — Query logging](components/connection.md#query-logging).
 
 </details>
 
@@ -199,6 +199,6 @@ Migrations are executed in the order provided by the migration provider:
 - **`Psr4Provider`**: classes are sorted alphabetically by FQCN.
 - **`ArrayProvider`**: order of insertion.
 
-See [Migration — Providers](components/migration.md#-providers).
+See [Migration — Providers](components/migration.md#providers).
 
 </details>
