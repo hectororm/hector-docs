@@ -552,10 +552,14 @@ $capabilities->hasJson();        // true
 
 ### DriverCapabilities API
 
+Since **1.7**, third-party `DriverCapabilities` implementations must implement `hasForShare()`. Return `true`
+for `FOR SHARE` syntax, or `false` for `LOCK IN SHARE MODE` or no [shared locks](query.md#shared-locks).
+
 | Method                       | Description                                 |
 |------------------------------|---------------------------------------------|
 | `hasLock(): bool`            | Whether SQL `FOR UPDATE` is supported       |
 | `hasLockAndSkip(): bool`     | Whether `SKIP LOCKED` is supported          |
+| `hasForShare(): bool`        | Whether the `FOR SHARE` syntax is supported for shared row locks, instead of `LOCK IN SHARE MODE` (since 1.7) |
 | `hasWindowFunctions(): bool` | Whether SQL window functions are supported  |
 | `hasJson(): bool`            | Whether native JSON functions are supported |
 | `hasStrictMode(): bool`      | Whether strict SQL mode is enforced         |
