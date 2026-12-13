@@ -563,6 +563,8 @@ for `FOR SHARE` syntax, or `false` for `LOCK IN SHARE MODE` or no [shared locks]
 | `hasWindowFunctions(): bool` | Whether SQL window functions are supported  |
 | `hasJson(): bool`            | Whether native JSON functions are supported |
 | `hasStrictMode(): bool`      | Whether strict SQL mode is enforced         |
+| `hasGeneratedColumns(): bool` | Support for `GENERATED ALWAYS AS (...) STORED` (since 1.7) |
+| `hasVirtualGeneratedColumns(): bool` | Support for VIRTUAL in addition to STORED (since 1.7) |
 | `hasCheckConstraints(): bool` | Whether the engine/version enforces CHECK constraints (since 1.5) |
 | `hasDropCheck(): bool` | Whether native `ALTER TABLE ... DROP CHECK` syntax is supported (since 1.5) |
 | `hasUpsert(): bool` | Whether a native, atomic upsert is supported (since 1.7) |
@@ -583,9 +585,21 @@ Older MySQL/MariaDB versions, Vitess and unknown engines return `false` for both
 These capabilities describe engine support, not session overrides. PostgreSQL has native support but no Hector
 schema-plan compiler. See [CHECK compilation](plan.md#check-constraints) for online/offline usage.
 
-Since **1.5**, the concrete `Hector\Connection\Driver\SQLiteCapabilities` class also exposes
-`hasGeneratedColumns(): bool`, which returns `true` for SQLite **3.31.0 or newer**. This method is specific to SQLite
-capabilities and is not part of the common `DriverCapabilities` interface.
+### Generated column capabilities
+
+Since **1.7**, `hasGeneratedColumns()` is part of `DriverCapabilities` (previously SQLite-only).
+Third-party implementations must provide both `hasGeneratedColumns()` and `hasVirtualGeneratedColumns()`.
+
+| Server | STORED | VIRTUAL |
+|--------|--------|---------|
+| MySQL 5.7.6+, MariaDB 10.2.1+, SQLite 3.31.0+ | Yes | Yes |
+| PostgreSQL 12–17 | Yes | No |
+| PostgreSQL 18+ | Yes | Yes |
+| Older versions, Vitess, unknown engines or versions | No | No |
+
+These methods describe server syntax. MariaDB's older `PERSISTENT` syntax is outside this contract.
+PostgreSQL support here does not imply a PostgreSQL schema compiler. See
+[generated columns](plan.md#generated-columns) for compilation checks and `ALTER TABLE` restrictions.
 
 ---
 
