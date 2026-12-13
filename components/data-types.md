@@ -360,6 +360,29 @@ class Product extends Entity {
 }
 ```
 
+#### Type of a database column type
+
+Without attribute, the ORM picks the type of a column from its `TypeSet`, by the name of the column type in the
+database. Declare a type there to apply it to every column of that type:
+
+```php
+use Hector\Orm\Orm;
+
+$types = Orm::get()->getTypes();
+$types->add('geometry', new GeometryType());
+
+$types->has('geometry'); // true
+```
+
+| Method                                     | Description                                                       |
+|--------------------------------------------|-------------------------------------------------------------------|
+| `add(string $type, TypeInterface $object)` | Declare, or replace, the type of a database column type           |
+| `has(string $type): bool`                  | Whether a type is declared (since 1.7)                            |
+| `get(string $type): TypeInterface`         | Get a declared type; throws an `UnexpectedValueException` if none |
+
+A `#[Orm\Type]` attribute takes precedence over the `TypeSet`. A column whose type is not declared is handled as a
+string (`StringType`).
+
 ---
 
 ## Global best practices
