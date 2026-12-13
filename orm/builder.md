@@ -198,10 +198,10 @@ MyEntity::query()->where('column', 'value')->orWhere('column', '<', 10);
 > `DateTimeInterface` objects can be used as condition values:
 > `MyEntity::query()->where('created_at', '<', new DateTimeImmutable('-1 day'))`.
 >
-> They are converted with the date/time format and storage timezone of the **connection**, not with the type of the
-> column: see [Date/time parameters](../components/connection.md#datetime-parameters). Keep the connection timezone
-> and the [`DateTimeType`](../components/data-types.md#datetimetype) timezone identical, and format the value yourself
-> for a column with another format (e.g. `DATE`).
+> Conditions use the [connection's format and timezone](../components/connection.md#datetime-parameters).
+> Setting the connection timezone also aligns [entity storage](../components/data-types.md#storage-and-object-timezones)
+> with these bindings. With no connection timezone, bindings use the PHP default even if the type specifies another
+> timezone. Pass a formatted string when the column needs a different format (e.g. `DATE`) or timezone.
 
 ### Where In / Not In
 
