@@ -144,7 +144,7 @@ class CreateUsersTable implements ReversibleMigrationInterface
 ### Using raw SQL
 
 For SQL features not covered by the Plan API, use `$plan->raw()` to inject raw SQL statements.
-See the [Plan documentation](plan.md#-raw-sql-statements) for details.
+See the [Plan documentation](plan.md#raw-sql-statements) for details.
 
 ```php
 class AddFulltextSearch implements MigrationInterface
