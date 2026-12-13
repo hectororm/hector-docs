@@ -39,8 +39,9 @@ When initializing the ORM via `OrmFactory::orm()`, you can pass the following op
 > [PDO options](../components/connection.md#pdo-options).
 
 > 🆕 **Info**: *Since version 1.7* — `datetime_format` and `timezone` are forwarded to the created `Connection` to
-> convert the date/time values bound to queries. An invalid timezone name throws an `OrmException`. See
-> [Date/time parameters](../components/connection.md#datetime-parameters).
+> convert the [date/time values bound to queries](../components/connection.md#datetime-parameters).
+> A non-null `timezone` also sets the [session timezone](../components/connection.md#session-timezone)
+> on supported drivers. An invalid timezone name throws an `OrmException`.
 
 **Example with all options:**
 

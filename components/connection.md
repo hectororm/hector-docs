@@ -171,7 +171,7 @@ $events = $connection->fetchAll(
 | Parameter        | Default         | Description                                                             |
 |------------------|-----------------|-------------------------------------------------------------------------|
 | `dateTimeFormat` | `'Y-m-d H:i:s'` | Format of the bound value, e.g. `'Y-m-d H:i:s.u'` for `DATETIME(6)`     |
-| `timezone`       | `null`          | Storage timezone of the database; `null` means the PHP default timezone |
+| `timezone`       | `null`          | Storage and [session timezone](#session-timezone); `null` uses PHP's default for bindings only |
 
 Both values are available on `Connection::fromPdo()` too, can be read with `getDateTimeFormat()` and `getTimezone()`,
 and are preserved when the connection is serialized.
@@ -192,8 +192,33 @@ The same conversion applies to every value bound through the connection, includi
 - **One format per connection**: the format does not depend on the column. Format the value yourself for `DATE` or
   `TIME` columns on engines that compare dates as text (SQLite).
 - **Microseconds**: the default format drops them.
-- **Session timezone**: the timezone of the database session is not changed. `NOW()`, `CURRENT_TIMESTAMP` and
-  MySQL/MariaDB `TIMESTAMP` columns still follow it.
+
+### Session timezone
+
+Since **1.7**, setting `timezone` also sets the database session timezone. This keeps server-generated values
+such as `CURRENT_TIMESTAMP` and MySQL/MariaDB `TIMESTAMP` conversions aligned with bound dates.
+With `timezone: null` (the default), Hector leaves the session untouched.
+
+```php
+$connection = new Connection('mysql:host=localhost;dbname=mydb', timezone: new DateTimeZone('UTC'));
+$connection->execute(
+    'INSERT INTO events (created_at, starts_at) VALUES (NOW(), ?)',
+    [new DateTimeImmutable()]
+); // Both values are in UTC.
+```
+
+Hector initializes both the writer and the reader when each PDO connection opens, including PDOs passed to
+`Connection::fromPdo()`.
+
+| Driver | Session initialization |
+|--------|------------------------|
+| MySQL, MariaDB, Vitess | `SET time_zone = ...` |
+| PostgreSQL | `SET TIME ZONE ...` (an `INTERVAL` for fixed offsets) |
+| SQLite and other drivers | No statement |
+
+On MySQL and MariaDB, `UTC` is sent as `+00:00` and works without timezone tables. Named zones such as
+`Europe/Paris` follow daylight saving time but require the server's timezone tables. Fixed offsets such as
+`+02:00` do not follow daylight saving time. If the server refuses the timezone, Hector throws a `ConnectionException`.
 
 ### Last insert ID
 
