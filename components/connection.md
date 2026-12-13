@@ -561,6 +561,14 @@ $capabilities->hasJson();        // true
 | `hasStrictMode(): bool`      | Whether strict SQL mode is enforced         |
 | `hasCheckConstraints(): bool` | Whether the engine/version enforces CHECK constraints (since 1.5) |
 | `hasDropCheck(): bool` | Whether native `ALTER TABLE ... DROP CHECK` syntax is supported (since 1.5) |
+| `hasUpsert(): bool` | Whether a native, atomic upsert is supported (since 1.7) |
+| `hasInsertRowAlias(): bool` | Whether `INSERT ... VALUES (...) AS alias` is supported (since 1.7) |
+
+Since **1.7**, `hasUpsert()` returns `true` on MySQL, MariaDB, SQLite **3.24.0+** and PostgreSQL **9.5+**, and
+`hasInsertRowAlias()` returns `true` on MySQL **8.0.19+** only, where the row alias replaces the deprecated `VALUES()`
+function of `ON DUPLICATE KEY UPDATE`. Vitess and unknown engines return `false` for both.
+Third-party `DriverCapabilities` implementations must implement both [upsert](query.md#upsert) methods.
+The interface describes the engines supported by Hector and can gain methods in minor releases.
 
 **Interface change:** third-party `DriverCapabilities` implementations must implement both CHECK methods.
 Return `false` when support cannot be established.
