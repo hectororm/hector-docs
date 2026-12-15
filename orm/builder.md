@@ -160,6 +160,27 @@ foreach (MyEntity::query()->yield() as $entity) {
 > 💡 **Tip**: `yield()` returns a `LazyCollection`. The underlying query is executed once, but entities are hydrated
 > lazily during iteration.
 
+> ⚠️ **Warning**: Since **1.7.1**, `yield()` and the default lazy `chunk()` read a single query row by row, so its
+> result stays active on the connection while your loop body or callback runs:
+>
+> - With unbuffered MySQL queries (`PDO::MYSQL_ATTR_USE_BUFFERED_QUERY`, or `Pdo\Mysql::ATTR_USE_BUFFERED_QUERY` since
+>   PHP 8.4, set to `false`), any other query on that connection (`load()`, a lazily loaded relation, `save()`...)
+>   throws a `PDOException` (error 2014). Use `chunk(..., lazy: false)` or [`chunkPaginate()`](#chunk-paginate): both
+>   read each chunk entirely before calling the callback.
+> - On SQLite, rows written through that connection may or may not be returned by the running iteration
+>   ([SQLite does not define it](https://www.sqlite.org/isolation.html)): a callback inserting into the table it
+>   iterates can receive its own rows. Collect the identifiers before writing when the input set must not change.
+
+```php
+// The identifiers are read before the first write
+$ids = iterator_to_array(MyEntity::query()->resetColumns()->column('id')->fetchColumn(), false);
+foreach (array_chunk($ids, 100) as $chunk) {
+    foreach (MyEntity::findAll(...$chunk) as $entity) {
+        // ...
+    }
+}
+```
+
 ---
 
 ## Locking entities
@@ -510,6 +531,9 @@ Post::query()
 If the builder has a `limit()` set, `chunkPaginate()` honors it as a global maximum across all pages — it adjusts the
 last page's per-page size so that the total number of processed entities never exceeds the limit. This is consistent
 with `Builder::chunk()`.
+
+Each page is read entirely before the callback runs, so the callback can query the same connection, including with
+unbuffered MySQL queries.
 
 This is more efficient than `chunk(lazy: false)` for large datasets because each page starts where the previous one
 left off, avoiding the O(n²) cost of large LIMIT/OFFSET queries.

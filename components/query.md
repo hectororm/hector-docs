@@ -589,6 +589,16 @@ $queryBuilder->fetchColumn();   // Generator - specific column
 > 💡 **Tip**: `fetchAll()` and `fetchColumn()` return a `Generator`. Refer to PHP
 > documentation: [https://www.php.net/manual/en/class.generator.php](https://www.php.net/manual/en/class.generator.php)
 
+> ⚠️ **Warning**: Since **1.7.1**, `fetchAll()` and `fetchColumn()` fetch rows from PDO as you iterate, so the result
+> stays active on the connection until the generator is exhausted or released. Meanwhile, with unbuffered MySQL
+> queries, any other query on that connection throws a `PDOException` (error 2014); on SQLite, rows written through
+> that connection may or may not be yielded. Collect the rows first when the loop queries or writes through the same
+> connection:
+>
+> ```php
+> $rows = iterator_to_array($queryBuilder->fetchAll(), false);
+> ```
+
 To lock the fetched rows until the end of the transaction, see [Locking rows](#locking-rows).
 
 ## Counting results
