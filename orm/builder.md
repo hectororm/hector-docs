@@ -165,8 +165,8 @@ foreach (MyEntity::query()->yield() as $entity) {
 >
 > - With unbuffered MySQL queries (`PDO::MYSQL_ATTR_USE_BUFFERED_QUERY`, or `Pdo\Mysql::ATTR_USE_BUFFERED_QUERY` since
 >   PHP 8.4, set to `false`), any other query on that connection (`load()`, a lazily loaded relation, `save()`...)
->   throws a `PDOException` (error 2014). Use `chunk(..., lazy: false)` or [`chunkPaginate()`](#chunk-paginate): both
->   read each chunk entirely before calling the callback.
+>   throws a `PDOException` (error 2014). Use `chunk(..., lazy: false)` or
+>   [`chunkPaginate()`](#pagination-chunk-paginate): both read each chunk entirely before calling the callback.
 > - On SQLite, rows written through that connection may or may not be returned by the running iteration
 >   ([SQLite does not define it](https://www.sqlite.org/isolation.html)): a callback inserting into the table it
 >   iterates can receive its own rows. Collect the identifiers before writing when the input set must not change.
