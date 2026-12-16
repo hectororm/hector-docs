@@ -885,6 +885,10 @@ foreach ($user->roles as $role) {
 | `getData()`            | `array`     | Additional columns from the pivot table         |
 | `setData(array, bool)` | `void`      | Set pivot data (second param: replace or merge) |
 
+> ⚠️ **Warning**: Hector reads the pivot columns through the aliases `PIVOT_KEY_<column>` and `PIVOT_DATA_<column>`.
+> These two prefixes are reserved: a column of the target table whose name starts with one of them is read as pivot
+> data.
+
 ### Modifying pivot data
 
 Since **1.7**, the linked entities always supply `user_id` and `role_id` on insert and update. Pass only
