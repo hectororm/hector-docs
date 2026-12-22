@@ -132,6 +132,20 @@ $bar = $foo->bar;          // Access the related Bar entity (lazy loaded)
 echo $bar->field;          // Access a field from the related Bar
 ```
 
+## For AI agents
+
+The official [Hector ORM skill](https://github.com/hectororm/skills) helps coding agents choose the right API
+for a task. For example, an agent can use `exists()` to check for open invoices without loading the invoice data.
+
+To install the skill with `npx`, run this command from the root of your PHP project:
+
+```bash
+npx skills add hectororm/skills
+```
+
+See the [installation guide](https://github.com/hectororm/skills#installation) for OpenCode, Claude Code,
+Codex and Composer instructions.
+
 ---
 
 ## Explore the ecosystem
