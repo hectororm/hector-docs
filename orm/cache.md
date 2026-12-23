@@ -18,10 +18,10 @@ This introspection is expensive, so the schema can be stored in a
 
 Two different sets of metadata exist. Only the first one is stored in PSR-16:
 
-| Metadata                                            | Location                    | Lifetime                                  |
-|-----------------------------------------------------|-----------------------------|-------------------------------------------|
-| Schema container (`Hector\Schema\SchemaContainer`)  | PSR-16 cache, if configured | Until you invalidate the cache entry      |
-| Schema of a running ORM, and entity reflection data | Memory of the PHP process   | Until the process ends or creates a new ORM |
+| Metadata                                            | Location                    | Lifetime                             |
+|-----------------------------------------------------|-----------------------------|--------------------------------------|
+| Schema container (`Hector\Schema\SchemaContainer`)  | PSR-16 cache, if configured | Until you invalidate the cache entry |
+| Schema of a running ORM, and entity reflection data | Memory of the PHP process   | Until the process ends               |
 
 The factory class `Hector\Orm\OrmFactory` manages the PSR-16 entry. When it creates the ORM, it reads the schema
 container from the cache entry `OrmFactory::CACHE_ORM_KEY` (`'HECTOR_ORM'`). If the entry is missing, it reads the
