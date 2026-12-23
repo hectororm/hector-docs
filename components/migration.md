@@ -573,6 +573,10 @@ $reverted = $runner->down(steps: 5);
 
 Both `up()` and `down()` return an array of migration identifiers that were applied or reverted.
 
+> ⚠️ **Warning**: An ORM created before a migration keeps the previous schema, and so does its PSR-16 cache entry.
+> Invalidate the cache entry and restart the running processes after a migration. See
+> [Running processes after a schema change](../orm/cache.md#running-processes-after-a-schema-change).
+
 ### Querying status
 
 ```php
