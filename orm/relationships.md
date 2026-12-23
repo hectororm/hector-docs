@@ -44,10 +44,10 @@ and support named parameters.
 |---------------|---------------|----------|---------------------------------------------------------------|
 | `target`      | string (FQCN) | Yes      | The target entity class                                       |
 | `name`        | string        | Yes      | The public name used to access the relation                   |
-| `columns`     | array         | No       | Associative mapping of local ↔ foreign keys                   |
+| `columns`     | array         | No       | Mapping of current entity column → target column. See [Default columns](#default-columns) |
 | `pivotTable`  | string        | No       | Name of the pivot table (for `BelongsToMany` only)            |
-| `columnsFrom` | array         | No       | Mapping of source → pivot table columns (for `BelongsToMany`) |
-| `columnsTo`   | array         | No       | Mapping of pivot → target table columns (for `BelongsToMany`) |
+| `columnsFrom` | array         | No       | Mapping of current entity column → pivot column (for `BelongsToMany`) |
+| `columnsTo`   | array         | No       | Mapping of pivot column → target column (for `BelongsToMany`) |
 | `discriminator` | array       | Yes      | Column → value naming the type (polymorphic relationships only, where columns are required too) |
 
 ### Additional parameters
@@ -105,6 +105,7 @@ Use filtering parameters directly to restrict results statically (e.g. only acti
 #[HasOne(
     target: Profile::class,
     name: 'profile',
+    columns: ['profile_id' => 'id'],
     where: ['active' => '1']
 )]
 ```
@@ -227,17 +228,33 @@ schema cannot establish it. Removal of the historical fallback is tracked for v2
 ## One-to-Many
 
 A `HasMany` relationship allows a single entity to reference multiple target entities. This is typically used for
-collections.
+collections. The foreign key is stored on the **target entity**.
 
 ### Example: A User is linked to multiple Posts
+
+```text
+user.id ← post.user_id (FOREIGN KEY)
+```
 
 ```php
 #[HasMany(
     target: Post::class,
-    name: 'posts'
+    name: 'posts',
+    columns: ['id' => 'user_id'],
 )]
 class User extends MagicEntity {}
+
+#[HasOne(
+    target: User::class,
+    name: 'author',
+    columns: ['user_id' => 'id'],
+)]
+class Post extends MagicEntity {}
 ```
+
+In `columns`, each key is a column of the entity that declares the relationship, and each value is a column of the
+target. `User` declares `['id' => 'user_id']`: `user.id` is compared with `post.user_id`. `Post` declares the opposite
+pair for the same foreign key.
 
 ### With sorting and limit
 
@@ -245,10 +262,31 @@ class User extends MagicEntity {}
 #[HasMany(
     target: Post::class,
     name: 'posts',
+    columns: ['id' => 'user_id'],
     orderBy: ['created_at' => 'DESC'],
     limit: 5
 )]
 ```
+
+### Default columns
+
+When `columns` is omitted on `HasMany` or `HasOne`, Hector starts from the primary key of the referenced entity: `User`
+in both declarations above. It then looks for the column that holds this key on the other entity:
+
+- Hector reads the foreign keys declared in the schema. A foreign key from `post` to the primary key of `user` supplies
+  the mapping, so `posts` resolves to `['id' => 'user_id']` and `author` to `['user_id' => 'id']`.
+- When several foreign keys match, such as `message.sender_id` and `message.recipient_id`, Hector keeps the one whose
+  columns have the same names as the primary key. Without such a foreign key, it throws a `RelationException` that asks
+  for explicit columns.
+- Without a matching foreign key, both sides use the names of the primary key columns: `['id' => 'id']` here.
+
+> ⚠️ **Warning**: The same-name default does not fail when both tables have an `id` column. It compares `user.id` with
+> `post.id`, so `$user->posts` returns the post whose identifier equals the identifier of the user. This post can belong
+> to another user. Declare `columns` when the schema has no foreign key.
+
+This default is not the direction inference of `OneToOne` described in
+[Advanced direction configuration](#advanced-direction-configuration). `BelongsToMany` does not read foreign keys: see
+[Default pivot](#default-pivot).
 
 ---
 
@@ -258,6 +296,54 @@ A `BelongsToMany` relationship is used when an entity is related to many others,
 
 ### Example: A User can be assigned multiple Roles
 
+```text
+user.id ← user_role.user_id
+role.id ← user_role.role_id
+```
+
+```php
+#[BelongsToMany(
+    target: Role::class,
+    name: 'roles',
+    pivotTable: 'user_role',
+    columnsFrom: ['id' => 'user_id'],
+    columnsTo: ['role_id' => 'id'],
+)]
+class User extends MagicEntity {}
+```
+
+Both mappings follow the path from the current entity to the target. `columnsFrom` maps a column of the current entity
+to a pivot column: `user.id` to `user_role.user_id`. `columnsTo` maps a pivot column to a column of the target:
+`user_role.role_id` to `role.id`.
+
+### With filters and sorting
+
+`where` and `orderBy` apply to the columns of the target entity:
+
+```php
+#[BelongsToMany(
+    target: Role::class,
+    name: 'roles',
+    pivotTable: 'user_role',
+    columnsFrom: ['id' => 'user_id'],
+    columnsTo: ['role_id' => 'id'],
+    where: ['enabled' => '1'],
+    orderBy: ['name' => 'ASC']
+)]
+```
+
+### Default pivot
+
+`pivotTable`, `columnsFrom` and `columnsTo` are optional. Hector does not read the foreign keys of the pivot table to
+fill them:
+
+- `pivotTable` defaults to the two table names joined by an underscore, the current entity first: `user_role`.
+- `columnsFrom` and `columnsTo` default to the primary key columns of each entity. The pivot table must contain columns
+  with the same names.
+
+The short declaration below therefore works with the primary keys `user.user_id` and `role.role_id`, and the pivot
+columns `user_role.user_id` and `user_role.role_id`:
+
 ```php
 #[BelongsToMany(
     target: Role::class,
@@ -266,19 +352,8 @@ A `BelongsToMany` relationship is used when an entity is related to many others,
 class User extends MagicEntity {}
 ```
 
-### Customizing the pivot
-
-```php
-#[BelongsToMany(
-    target: Role::class,
-    name: 'roles',
-    pivotTable: 'user_role',
-    columnsFrom: ['user_id' => 'id'],
-    columnsTo: ['role_id' => 'id'],
-    where: ['enabled' => '1'],
-    orderBy: ['name' => 'ASC']
-)]
-```
+With `user.id` and `role.id`, the same declaration looks for a column `user_role.id` on both sides. Hector throws an
+`OrmException` when it loads the relationship. Declare `columnsFrom` and `columnsTo` as in the first example.
 
 ---
 
@@ -877,6 +952,9 @@ foreach ($user->roles as $role) {
 }
 ```
 
+> ℹ️ **Note**: A grouped or distinct relationship query selects only the key of the current entity (`user_id`), without
+> the other key and the additional columns.
+
 ### PivotData API
 
 | Method                 | Return Type | Description                                     |
@@ -915,7 +993,8 @@ $user->save(cascade: true);
 
 ## Without foreign keys
 
-If your database does not enforce foreign keys, always declare column mappings manually.
+If your database does not declare foreign keys, always declare column mappings manually. Otherwise Hector applies the
+same-name default described in [Default columns](#default-columns), which can match unrelated rows.
 
 ```php
 #[HasOne(
