@@ -129,13 +129,13 @@ class PriceType extends AbstractType {
 
 ## Hide columns from output
 
-Use the `Hector\Orm\Attributes\Hidden` attribute on the class to hide specific columns from serialized outputs (e.g.
-JSON). This attribute is repeatable.
+Use the `Hector\Orm\Attributes\Hidden` attribute on the class to remove specific columns from the JSON and debug output
+of a `MagicEntity`. This attribute is repeatable.
 
-This is especially relevant for `MagicEntity` classes, where hidden columns are completely inaccessible via dynamic
-property access.
+> ⚠️ **Warning**: `#[Hidden]` is an output filter, not an access control rule. The column is still loaded and saved,
+> and your code can still read and write it.
 
-**Example:**
+### On a `MagicEntity`
 
 ```php
 use Hector\Orm\Attributes as Orm;
@@ -146,6 +146,55 @@ use Hector\Orm\Entity\MagicEntity;
 class User extends MagicEntity {
 }
 ```
+
+The attribute filters these outputs only:
+
+| Operation                                   | Hidden column           |
+|---------------------------------------------|-------------------------|
+| `json_encode($user)`, `jsonSerialize()`     | Omitted                 |
+| `var_dump($user)`, `print_r($user)`         | Omitted                 |
+| `json_encode()` on a collection of users    | Omitted for each entity |
+| `$user->password`, `isset($user->password)` | Available               |
+| `$user->password = '...'`, then `save()`    | Written                 |
+| `serialize($user)`, `var_export($user)`     | Included                |
+
+```php
+$user = User::find(1);
+
+json_encode($user); // {"id":1,"email":"john@example.com"}
+$user->password;    // The stored value
+```
+
+### On a classic `Entity`
+
+A classic entity does not implement `JsonSerializable`, so `#[Hidden]` does not change `json_encode()`. PHP encodes
+every public property, including a hidden column:
+
+```php
+use Hector\Orm\Attributes as Orm;
+use Hector\Orm\Entity\Entity;
+
+#[Orm\Hidden('password')]
+class User extends Entity
+{
+    public ?int $id = null;
+    public ?string $email = null;
+    public ?string $password = null;
+}
+
+json_encode(User::find(1)); // {"id":1,"email":"john@example.com","password":"..."}
+```
+
+Select the fields of a response explicitly instead of encoding the entity:
+
+```php
+$user = User::find(1);
+
+json_encode(['id' => $user->id, 'email' => $user->email]);
+```
+
+A `protected` or `private` property is not encoded by `json_encode()`, with or without the attribute. `var_dump()` and
+`print_r()` show no property of a classic entity.
 
 ---
 
