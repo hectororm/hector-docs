@@ -273,8 +273,8 @@ pair for the same foreign key.
 When `columns` is omitted on `HasMany` or `HasOne`, Hector starts from the primary key of the referenced entity: `User`
 in both declarations above. It then looks for the column that holds this key on the other entity:
 
-- Since **1.7.1**, Hector reads the foreign keys declared in the schema. A foreign key from `post` to the primary key of
-  `user` supplies the mapping, so `posts` resolves to `['id' => 'user_id']` and `author` to `['user_id' => 'id']`.
+- Hector reads the foreign keys declared in the schema. A foreign key from `post` to the primary key of `user` supplies
+  the mapping, so `posts` resolves to `['id' => 'user_id']` and `author` to `['user_id' => 'id']`.
 - When several foreign keys match, such as `message.sender_id` and `message.recipient_id`, Hector keeps the one whose
   columns have the same names as the primary key. Without such a foreign key, it throws a `RelationException` that asks
   for explicit columns.
@@ -282,9 +282,7 @@ in both declarations above. It then looks for the column that holds this key on 
 
 > ⚠️ **Warning**: The same-name default does not fail when both tables have an `id` column. It compares `user.id` with
 > `post.id`, so `$user->posts` returns the post whose identifier equals the identifier of the user. This post can belong
-> to another user. Version 1.7.0 always applies this default, even when the schema declares a foreign key
-> ([issue #243](https://github.com/hectororm/hectororm/issues/243)). Declare `columns` when the schema has no foreign
-> key, or when your code must also run on 1.7.0.
+> to another user. Declare `columns` when the schema has no foreign key.
 
 This default is not the direction inference of `OneToOne` described in
 [Advanced direction configuration](#advanced-direction-configuration). `BelongsToMany` does not read foreign keys: see
@@ -954,10 +952,8 @@ foreach ($user->roles as $role) {
 }
 ```
 
-> ℹ️ **Note**: Version 1.7.0 returns only the key of the current entity (`user_id`) and no additional data when it reads
-> a relationship ([issue #241](https://github.com/hectororm/hectororm/issues/241)). Upgrade to 1.7.1 or later to read
-> both keys and the additional columns. A grouped or distinct relationship query still selects only the key of the
-> current entity.
+> ℹ️ **Note**: A grouped or distinct relationship query selects only the key of the current entity (`user_id`), without
+> the other key and the additional columns.
 
 ### PivotData API
 
