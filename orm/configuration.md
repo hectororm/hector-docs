@@ -147,7 +147,7 @@ class User extends MagicEntity {
 }
 ```
 
-Since **1.4**, the attribute filters these outputs only:
+The attribute filters these outputs only:
 
 | Operation                                   | Hidden column           |
 |---------------------------------------------|-------------------------|
