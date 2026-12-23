@@ -207,6 +207,41 @@ Converts JSON strings into PHP arrays, objects (`stdClass`), or scalars.
 | `'[1,2,3]'`       | `[1,2,3]`            | `[1,2,3]`                  |
 | `'{"foo":"bar"}'` | `['foo' => 'bar']`   | `(object)['foo' => 'bar']` |
 
+#### JSON in text columns
+
+Without attribute, the ORM selects a type from the column type in the schema. It does not use the PHP type of the
+property and it does not inspect the stored values. An `array` property therefore does not select `JsonType`:
+
+| Column type in the schema                         | Type without attribute | `#[Orm\Type]` attribute |
+|---------------------------------------------------|------------------------|-------------------------|
+| `JSON` on MySQL, or declared as `JSON` on SQLite  | `JsonType`             | Optional                |
+| `JSON` on MariaDB (an alias of `LONGTEXT`)        | `StringType`           | Required                |
+| `TEXT`, `VARCHAR` and the other text types        | `StringType`           | Required                |
+
+For JSON stored in a text column, declare the type on the entity:
+
+```php
+use Hector\DataTypes\Type\JsonType;
+use Hector\Orm\Attributes as Orm;
+use Hector\Orm\Entity\Entity;
+
+// invoice.metadata is a TEXT column that contains {"po":"PO-77"}
+#[Orm\Type(column: 'metadata', type: JsonType::class)]
+class Invoice extends Entity
+{
+    public ?int $id = null;
+    public ?array $metadata = null;
+}
+
+Invoice::find(1)->metadata; // ['po' => 'PO-77']
+```
+
+> ⚠️ **Warning**: Without the attribute, hydration does not fail. `StringType` casts the raw string to the `array`
+> property, which receives `['{"po":"PO-77"}']`: one element that contains the JSON text. `isAltered()` then throws a
+> `MapperException` (`Unable to collect entity`). On a `MagicEntity`, the property is the raw JSON string.
+
+With `JsonType`, a value that is not valid JSON throws a `MapperException` when the entity is hydrated.
+
 ### NumericType
 
 `#[Orm\Type(column: 'price', type: NumericType::class, numericType: 'float')]`
@@ -404,6 +439,9 @@ $types->has('geometry'); // true
 
 A `#[Orm\Type]` attribute takes precedence over the `TypeSet`. A column whose type is not declared is handled as a
 string (`StringType`).
+
+The `TypeSet` knows the column type only, not the content of the column. See
+[JSON in text columns](#json-in-text-columns) for a text column that stores JSON.
 
 ---
 
