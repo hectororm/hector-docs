@@ -96,23 +96,8 @@ Apply schema changes in this order:
 3. Restart the long-running processes (queue workers, daemons, application servers that keep PHP in memory). They
    read the new schema when they create their ORM.
 
-In a test suite that changes the schema inside one process, create a new ORM after the change. Only one ORM can exist
-at a time: reset the current one first, or the constructor throws an `OrmException` (`ORM already initialized`).
-Since **1.7**, the entity reflection data follows the new ORM.
-
-```php
-use Hector\Orm\Orm;
-use Hector\Orm\OrmFactory;
-
-$cache->delete(OrmFactory::CACHE_ORM_KEY);
-
-Orm::$instance = null;
-$orm = OrmFactory::orm(
-    options: [...],
-    connection: $connection,
-    cache: $cache,
-);
-```
+Only one ORM can exist in a process: creating a second one throws an `OrmException` (`ORM already initialized`). In a
+test suite, apply the schema changes before you create the ORM.
 
 ---
 
